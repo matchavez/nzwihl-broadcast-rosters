@@ -1,11 +1,24 @@
 # memory.md — matchavez/nzwihl-broadcast-rosters
 
-Self-context for Claude. README.md now exists (added 2026-07-11), modeled on the NZIHL sibling's README with corrected current-state details (cron, NZWIHL support, no-cache origin). This repo is the NZWIHL sibling of matchavez/nzihl-broadcast-rosters; same architecture (`src/nzwihl_rosters/{teams,overrides,scraper,schedule,layout,cli}.py`, `tests/`, `boxscores.json` manifest), just the women's league. Last refreshed: 2026-07-11 (coaching-staff line added).
+Self-context for Claude. README.md now exists (added 2026-07-11), modeled on the NZIHL sibling's README with corrected current-state details (cron, NZWIHL support, no-cache origin) — **README currently still describes the cron as live ("Runs daily on GitHub Actions") with no pause caveat; stale, see Automation below.** This repo is the NZWIHL sibling of matchavez/nzihl-broadcast-rosters; same architecture (`src/nzwihl_rosters/{teams,overrides,scraper,schedule,layout,cli}.py`, `tests/`, `boxscores.json` manifest), just the women's league. Last refreshed: 2026-08-24.
 
 ## Automation
-- Cron `30 17 * * *` UTC. Workflow comment was fixed 2026-07-11 (used to say "19:00 UTC", now correctly says 17:30 UTC, matching the NZIHL sibling fix).
+- **Cron paused since 2026-08-03** — `.github/workflows/build-rosters.yml`'s `schedule:` block is commented out with an inline comment explaining why: the NZWIHL season ended (Goulding Cup Final played 2 Aug), nothing upcoming to build rosters for. `workflow_dispatch` still works for a manual run. This predates and is independent of the broader 2026-08-24 off-season pause applied across the rest of the estate (this repo was already paused three weeks before that pass ran) — re-enable ahead of next season. Was cron `30 17 * * *` UTC when live. Workflow comment was fixed 2026-07-11 (used to say "19:00 UTC", now correctly says 17:30 UTC, matching the NZIHL sibling fix).
 - PDF window 4 days, manifest lookahead 11 days, same decoupling rationale as nzihl-broadcast-rosters.
 - `contents: write` permission for `boxscores.json` commits + release publishing.
+
+## Known gap: NZIHL sibling's decoy "TEAM TOTALS" fix not ported here (2026-08-24)
+`nzihl-broadcast-rosters` fixed a bug 2026-08-18 (commit `d4c52ef`) where esportsdesk's
+`stats_1team.cfm` occasionally renders a decoy summary "TEAM TOTALS" row immediately after each
+section header, before the real per-player table — the old non-greedy regex truncated there and
+silently returned an empty roster, which then overwrote `stats.json` with `[]` on every
+scheduled run for six days (masked by `[skip ci]` since empty-diffs-as-unchanged). Checked this
+repo's `scraper.py` directly (2026-08-24): it still has the same vulnerable pattern, not yet
+ported. Low urgency right now since this repo's cron is paused (see above), but the bug will
+resurface the moment the schedule is re-enabled for next season unless this gets ported first —
+port both the regex fix (bound each section by the next header instead of "TEAM TOTALS" text)
+and the silent-overwrite guard in `stats_export.py` (`scrape_all_teams_stats`'s
+`previous_teams_stats` check). See the NZIHL sibling's memory.md for the full writeup.
 
 ## Coaching staff line (2026-07-11)
 Ported from the NZIHL sibling (its commit 118451f) the same day: a compact
