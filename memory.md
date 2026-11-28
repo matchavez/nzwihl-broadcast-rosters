@@ -1,10 +1,10 @@
 # memory.md — matchavez/nzwihl-broadcast-rosters
 
-Self-context for Claude. README.md now exists (added 2026-07-11), modeled on the NZIHL sibling's README with corrected current-state details (cron, NZWIHL support, no-cache origin) — **README currently still describes the cron as live ("Runs daily on GitHub Actions") with no pause caveat; stale, see Automation below.** This repo is the NZWIHL sibling of matchavez/nzihl-broadcast-rosters; same architecture (`src/nzwihl_rosters/{teams,overrides,scraper,schedule,layout,cli}.py`, `tests/`, `boxscores.json` manifest), just the women's league. Last refreshed: 2026-08-24.
+Self-context for Claude. README.md now exists (added 2026-07-11), modeled on the NZIHL sibling's README with corrected current-state details (cron, NZWIHL support, no-cache origin) — README.md notes the cron pause (fixed 2026-11-28). This repo is the NZWIHL sibling of matchavez/nzihl-broadcast-rosters; same architecture (`src/nzwihl_rosters/{teams,overrides,scraper,schedule,boxscores,stats_export,http,layout,cli}.py`, `tests/`, `boxscores.json` manifest, `stats.json` snapshot), just the women's league. Last refreshed: 2026-11-28.
 
 ## Automation
 - **Cron paused since 2026-08-03** — `.github/workflows/build-rosters.yml`'s `schedule:` block is commented out with an inline comment explaining why: the NZWIHL season ended (Goulding Cup Final played 2 Aug), nothing upcoming to build rosters for. `workflow_dispatch` still works for a manual run. This predates and is independent of the broader 2026-08-24 off-season pause applied across the rest of the estate (this repo was already paused three weeks before that pass ran) — re-enable ahead of next season. Was cron `30 17 * * *` UTC when live. Workflow comment was fixed 2026-07-11 (used to say "19:00 UTC", now correctly says 17:30 UTC, matching the NZIHL sibling fix).
-- PDF window 4 days, manifest lookahead 11 days, same decoupling rationale as nzihl-broadcast-rosters.
+- PDF window 4 days, manifest lookahead 11 days, same decoupling rationale as nzihl-broadcast-rosters. The NZIHL sibling's CI moved its PDF window to 6 days on 2026-08-16 (commit `fdd3668` there); this repo still passes `--within-days 4`.
 - `contents: write` permission for `boxscores.json` commits + release publishing.
 
 ## Known gap: NZIHL sibling's decoy "TEAM TOTALS" fix not ported here (2026-08-24)
@@ -13,12 +13,16 @@ Self-context for Claude. README.md now exists (added 2026-07-11), modeled on the
 section header, before the real per-player table — the old non-greedy regex truncated there and
 silently returned an empty roster, which then overwrote `stats.json` with `[]` on every
 scheduled run for six days (masked by `[skip ci]` since empty-diffs-as-unchanged). Checked this
-repo's `scraper.py` directly (2026-08-24): it still has the same vulnerable pattern, not yet
+repo's `scraper.py` directly (2026-08-24, again 2026-11-28): it still has the same vulnerable pattern, not yet
 ported. Low urgency right now since this repo's cron is paused (see above), but the bug will
 resurface the moment the schedule is re-enabled for next season unless this gets ported first —
 port both the regex fix (bound each section by the next header instead of "TEAM TOTALS" text)
 and the silent-overwrite guard in `stats_export.py` (`scrape_all_teams_stats`'s
 `previous_teams_stats` check). See the NZIHL sibling's memory.md for the full writeup.
+
+Also not ported: the NZIHL sibling's 2026-08-22 retry-on-empty schedule fetch
+(`schedule.py`). Its own docstring says it does not get past the esportsdesk
+WAF block, so it matters less.
 
 ## Coaching staff line (2026-07-11)
 Ported from the NZIHL sibling (its commit 118451f) the same day: a compact
@@ -91,6 +95,10 @@ leagues equally.
 - **Scrape origin (2026-06-30):** switched schedule/stats/box-score scraping to the no-cache `admin.esportsdesk.com` origin (matches the switch made across the whole family of hockey repos).
 - **`boxscores.json` self-pruning (2026-07-02):** drops entries more than 3 days past their date so the manifest doesn't grow unbounded.
 - 2026-07-04: brought roster PDFs to visual parity with NZIHL (header-driven scraper, house font, goalie cap).
+- **Name overrides source (2026-07-13, commit `d10642d`):** `load_remote_overrides()` fetches `nzihl-broadcast-assets/assets/name-overrides.json` at the start of each run. The `SURNAME_OVERRIDES` in `overrides.py` are only the fallback.
+- **Schedule past month end (2026-07-28, commit `bd78512`):** `fetch_schedule_html()` merges explicit month pages for this month and the next two, because the default page missed the August playoff games.
+- **Gameid probe window (2026-07-28, commit `54a05e2`):** `boxscores.resolve()` probes 60 gameids past the last Final (was 12), ported from NZIHL.
+- **Short codes:** Canterbury Inferno's TLA was renamed `CIN` to `INF` (2026-07-31, commit `0ebeea0`). If you see `CIN` anywhere it's stale.
 
 ## 2026-07-27: player_id added to stats.json
 Same fix as the NZIHL sibling, ported across: SkaterRow/GoalieRow and stats.json now carry

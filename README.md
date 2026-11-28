@@ -2,7 +2,7 @@
 
 Auto-generated single-page roster PDFs for the NZWIHL broadcast booth. Pulls live rosters and the upcoming schedule from esportsdesk, applies a few name corrections the league hasn't fixed yet, and renders one PDF per upcoming series. This is the NZWIHL sibling of [matchavez/nzihl-broadcast-rosters](https://github.com/matchavez/nzihl-broadcast-rosters) — same pipeline, women's league.
 
-Runs daily on GitHub Actions; PDFs land as a release artifact attached to the run, and a `boxscores.json` manifest is committed for downstream pages (see `matchavez/hockeyrosters`).
+Runs daily on GitHub Actions (the cron is paused for the off-season since 2026-08-03; manual runs still work). PDFs land as assets on a GitHub release, and the `boxscores.json` manifest and `stats.json` are committed for downstream pages (see `matchavez/hockeyrosters`).
 
 ## What it produces
 
@@ -15,7 +15,7 @@ For each upcoming series within the next 4 days, one A4 portrait PDF:
   team has no Head/Assistant Coach listed — the lookup is best-effort and
   never fails the whole PDF.
 - Goalie cards across the top (GP > 0 only) with `GP / GAA / SV%`.
-- Skaters sorted by jersey #, with `POS  G  A` columns.
+- Skaters sorted by jersey #, with `POS  G  A  +/-` columns.
 - Top-3 scorers per team (by G+A) get a pale honey row highlight.
 - Players who haven't dressed yet — including goalies — fall into a dimmed "NOT YET PLAYED THIS SEASON" group at the bottom of each column.
 
@@ -35,9 +35,14 @@ src/nzwihl_rosters/
   overrides.py     # explicit name overrides + title-casing
   scraper.py       # parses stats team pages + personnel.cfm into Skater/Goalie/CoachRow lists
   schedule.py      # parses the schedule into a list of upcoming Games
+  boxscores.py     # gameid resolution + boxscores.json manifest writer
+  stats_export.py  # stats.json writer (every registered team, every run)
+  http.py          # shared requests session with browser-like headers
   layout.py        # the single-page PDF builder
   cli.py           # CLI: schedule → filter window → group → render
-.github/workflows/build-rosters.yml   # daily cron (17:30 UTC), publishes release + boxscores.json
+.github/workflows/build-rosters.yml   # daily cron (17:30 UTC, paused off-season), publishes release + boxscores.json
+boxscores.json     # committed gameid manifest
+stats.json         # committed season stats snapshot
 tests/             # unit tests against hand-crafted HTML fixtures
 ```
 
@@ -71,6 +76,8 @@ SURNAME_OVERRIDES = {
 ```
 
 The override is keyed by `(team_id, jersey)` so it survives even if the league's own records are wrong. Lowercase-stored names (e.g. `harry louw`) are auto-title-cased by `normalize_name`, so you only need explicit entries for names that need a *non-trivial* correction.
+
+The live list comes from `nzihl-broadcast-assets/assets/name-overrides.json`, fetched at the start of each run. The values in `overrides.py` are only a fallback if that fetch fails, so add new corrections to the JSON file.
 
 ## Adding / updating a team
 
