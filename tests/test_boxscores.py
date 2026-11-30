@@ -4,6 +4,12 @@ from datetime import date
 from nzwihl_rosters import boxscores
 
 
+def _no_network(url, **kwargs):
+    """Stand-in for boxscores.fetch so resolve()'s gameid probe (up to 60
+    shell-page GETs per call) never reaches esportsdesk from a unit test."""
+    raise OSError("network disabled in unit tests")
+
+
 SHELL = """
 <a href="/leagues/stats_1team.cfm?clientID=7132&teamID=675638&leagueID=35501&printPage=0"><b>Dunedin Thunder</b></a>
 <a href="/leagues/stats_1team.cfm?clientID=7132&teamID=675638&leagueID=35501&printPage=0"><b>DTW</b></a>
@@ -77,7 +83,7 @@ def test_prune_and_merge_new_games_replace_old_duplicate_and_sort():
     assert merged[1]["date"] == "2026-07-05"
 
 
-def test_resolve_marks_in_core_window_true_without_core_keys():
+def test_resolve_marks_in_core_window_true_without_core_keys(monkeypatch):
     """Back-compat: callers that don't pass core_keys (e.g. existing tests,
     single-window callers) get every game marked in_core_window=True."""
     from datetime import datetime
@@ -89,11 +95,12 @@ def test_resolve_marks_in_core_window_true_without_core_keys():
     inferno = TEAMS["CANTERBURY INFERNO"]
     g = Game(datetime(2026, 7, 10, 16, 45, tzinfo=ZoneInfo("Pacific/Auckland")),
               away=steel, home=inferno, venue="Test Arena", is_final=False)
+    monkeypatch.setattr(boxscores, "fetch", _no_network)
     out = boxscores.resolve([g], SCHEDULE)
     assert out[0]["in_core_window"] is True
 
 
-def test_resolve_marks_in_core_window_false_when_outside_core_keys():
+def test_resolve_marks_in_core_window_false_when_outside_core_keys(monkeypatch):
     """Games outside the narrower PDF window (not in core_keys) are still
     included in the manifest but flagged in_core_window=False, so pages that
     want the old narrow behaviour (the portal) can filter them back out while
@@ -110,6 +117,7 @@ def test_resolve_marks_in_core_window_false_when_outside_core_keys():
     far = Game(datetime(2026, 7, 14, 16, 45, tzinfo=ZoneInfo("Pacific/Auckland")),
                away=inferno, home=steel, venue="Test Arena", is_final=False)
     core_keys = {(near.away.team_id, near.home.team_id, near.start_local)}
+    monkeypatch.setattr(boxscores, "fetch", _no_network)
     out = boxscores.resolve([near, far], SCHEDULE, core_keys=core_keys)
     by_date = {o["date"]: o["in_core_window"] for o in out}
     assert by_date["2026-07-06"] is True

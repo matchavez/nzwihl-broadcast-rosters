@@ -7,18 +7,22 @@ Self-context for Claude. README.md now exists (added 2026-07-11), modeled on the
 - PDF window 4 days, manifest lookahead 11 days, same decoupling rationale as nzihl-broadcast-rosters. The NZIHL sibling's CI moved its PDF window to 6 days on 2026-08-16 (commit `fdd3668` there); this repo still passes `--within-days 4`.
 - `contents: write` permission for `boxscores.json` commits + release publishing.
 
-## Known gap: NZIHL sibling's decoy "TEAM TOTALS" fix not ported here (2026-08-24)
+## Ported: NZIHL sibling's decoy "TEAM TOTALS" fix and empty-scrape guard
 `nzihl-broadcast-rosters` fixed a bug 2026-08-18 (commit `d4c52ef`) where esportsdesk's
 `stats_1team.cfm` occasionally renders a decoy summary "TEAM TOTALS" row immediately after each
-section header, before the real per-player table — the old non-greedy regex truncated there and
+section header, before the real per-player table. The old non-greedy regex truncated there and
 silently returned an empty roster, which then overwrote `stats.json` with `[]` on every
-scheduled run for six days (masked by `[skip ci]` since empty-diffs-as-unchanged). Checked this
-repo's `scraper.py` directly (2026-08-24, again 2026-11-28): it still has the same vulnerable pattern, not yet
-ported. Low urgency right now since this repo's cron is paused (see above), but the bug will
-resurface the moment the schedule is re-enabled for next season unless this gets ported first —
-port both the regex fix (bound each section by the next header instead of "TEAM TOTALS" text)
-and the silent-overwrite guard in `stats_export.py` (`scrape_all_teams_stats`'s
-`previous_teams_stats` check). See the NZIHL sibling's memory.md for the full writeup.
+scheduled run for six days (masked by `[skip ci]` since empty-diffs-as-unchanged). Both parts
+are now ported here (see the git log for the commit):
+- `scraper.py`: `_PLAYER_STATS_RE` runs from PLAYER STATISTICS to just before GOALIE
+  STATISTICS, and `_GOALIE_STATS_RE` from GOALIE STATISTICS to the end of the page. Neither
+  stops at "TEAM TOTALS" text. Test: `test_skaters_survive_a_decoy_team_totals_row_before_the_real_table`
+  with `tests/fixtures/team_dtw_decoy_team_totals.html`.
+- `stats_export.py`: `scrape_all_teams_stats` takes `previous_teams_stats` and keeps a team's
+  previous data when its scrape returns 0 skaters and 0 goalies but the previous snapshot had
+  players. `write_stats_json` takes `existing_path`; `cli.py` passes `Path("stats.json")`, the
+  repo-root committed snapshot, because CI starts each run with an empty `output/`.
+See the NZIHL sibling's memory.md for the full writeup.
 
 Also not ported: the NZIHL sibling's 2026-08-22 retry-on-empty schedule fetch
 (`schedule.py`). Its own docstring says it does not get past the esportsdesk

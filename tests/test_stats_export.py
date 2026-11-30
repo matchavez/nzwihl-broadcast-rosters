@@ -123,3 +123,61 @@ def test_scrape_all_teams_stats_degrades_gracefully_when_warehouse_fetch_fails(m
     monkeypatch.setattr(stats_export, "scrape_team_stats", fake_scrape_team_stats)
     out = stats_export.scrape_all_teams_stats()
     assert len(out) == len(TEAMS)
+
+
+def test_scrape_all_teams_stats_keeps_previous_data_on_empty_scrape(monkeypatch):
+    """Ported from the NZIHL sibling (its commit d4c52ef). A team that
+    scrapes 0 skaters/0 goalies without raising (e.g. an esportsdesk
+    page-shape change the parser doesn't handle) must not silently overwrite
+    a previous snapshot that had real players -- the failure mode that wiped
+    the NZIHL sibling's stats.json on 2026-08-12."""
+    prev_inf = {"team_id": 675637, "display_name": "Canterbury Inferno",
+                "skaters": [{"number": "9", "first": "Test", "last": "Player"}],
+                "goalies": [], "coaches": []}
+
+    def fake_scrape_team_stats(team, client_id, league_id, game_logs):
+        return {"team_id": team.team_id, "display_name": team.display_name,
+                "skaters": [], "goalies": [], "coaches": []}
+
+    monkeypatch.setattr(stats_export, "fetch_player_game_logs", lambda: {})
+    monkeypatch.setattr(stats_export, "scrape_team_stats", fake_scrape_team_stats)
+    out = stats_export.scrape_all_teams_stats(previous_teams_stats={"INF": prev_inf})
+    assert out["INF"] == prev_inf
+
+
+def test_scrape_all_teams_stats_writes_empty_when_no_previous_data(monkeypatch):
+    """A genuinely new team (or a first-ever run) with 0 skaters/0 goalies and
+    no prior snapshot to fall back on still writes the empty result -- the
+    guard only kicks in when it would clobber real prior data."""
+    def fake_scrape_team_stats(team, client_id, league_id, game_logs):
+        return {"team_id": team.team_id, "display_name": team.display_name,
+                "skaters": [], "goalies": [], "coaches": []}
+
+    monkeypatch.setattr(stats_export, "fetch_player_game_logs", lambda: {})
+    monkeypatch.setattr(stats_export, "scrape_team_stats", fake_scrape_team_stats)
+    out = stats_export.scrape_all_teams_stats(previous_teams_stats={})
+    assert out["INF"]["skaters"] == []
+    assert out["INF"]["goalies"] == []
+
+
+def test_write_stats_json_reads_previous_snapshot_from_existing_path(monkeypatch, tmp_path):
+    """write_stats_json must diff the guard against `existing_path` (the
+    repo-root committed stats.json in CI), not the fresh output/ file, so a
+    clean CI checkout still sees the previous snapshot."""
+    prev_inf = {"team_id": 675637, "display_name": "Canterbury Inferno",
+                "skaters": [{"number": "9", "first": "Test", "last": "Player"}],
+                "goalies": [], "coaches": []}
+    committed = tmp_path / "committed_stats.json"
+    committed.write_text(json.dumps({"generated_at": "2026-07-01", "league": "nzwihl",
+                                     "teams": {"INF": prev_inf}}))
+
+    def fake_scrape_team_stats(team, client_id, league_id, game_logs):
+        return {"team_id": team.team_id, "display_name": team.display_name,
+                "skaters": [], "goalies": [], "coaches": []}
+
+    monkeypatch.setattr(stats_export, "fetch_player_game_logs", lambda: {})
+    monkeypatch.setattr(stats_export, "scrape_team_stats", fake_scrape_team_stats)
+    out = tmp_path / "output" / "stats.json"
+    payload = stats_export.write_stats_json(out, league_key="nzwihl", existing_path=committed)
+    assert payload["teams"]["INF"] == prev_inf
+    assert json.loads(out.read_text())["teams"]["INF"] == prev_inf

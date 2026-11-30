@@ -23,9 +23,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -41,6 +41,9 @@ jobs:
       - name: "Generate rosters (PDFs: next 4 days, manifest lookahead: 11 days)"
         id: build
         run: |
+          # pipefail: without it a crash in the build is hidden by `tee`, and
+          # the run goes green with no PDFs and no stats.json.
+          set -o pipefail
           python -m nzwihl_rosters --within-days 4 --manifest-within-days 11 --output ./output | tee build.log
           shopt -s nullglob
           pdfs=(output/*.pdf)
