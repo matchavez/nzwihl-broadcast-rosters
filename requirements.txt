@@ -1,2 +1,6 @@
-requests>=2.31
-reportlab>=4.0
+# Exact pins. CI installs this file, so a new release on PyPI cannot
+# change what a run gets. Upgrade on purpose: change a number, run the
+# tests and one manual run (workflow_dispatch), then push.
+requests==2.34.2
+reportlab==5.0.1
+pillow==13.0.0  # reportlab uses it to draw the team logos

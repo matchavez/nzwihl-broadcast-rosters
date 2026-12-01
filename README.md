@@ -14,15 +14,20 @@ For each upcoming series within the next 4 days, one A4 portrait PDF:
   team's header band, scraped from `personnel.cfm`. No line is drawn if a
   team has no Head/Assistant Coach listed — the lookup is best-effort and
   never fails the whole PDF.
-- Goalie cards across the top (GP > 0 only) with `GP / GAA / SV%`.
+- Goalie cards across the top (GP > 0 only) with `GP / GAA / SV%`: at most
+  3 cards, by minutes played (ties by jersey number). Any other goalie who has
+  played goes on a compact "Also dressed" line.
 - Skaters sorted by jersey #, with `POS  G  A  +/-` columns.
 - Top-3 scorers per team (by G+A) get a pale honey row highlight.
 - Players who haven't dressed yet — including goalies — fall into a dimmed "NOT YET PLAYED THIS SEASON" group at the bottom of each column.
 
 `boxscores.json` also lists games up to **11 days** out (no PDF yet), separate from the 4-day PDF window, so `hockeyrosters` can show them further ahead as "coming soon."
 
-Each run also emits `stats.json` at repo root -- season stat totals per team
-(skaters, goalies, coaches). It feeds the **Player Lower Thirds** phone
+Each run also emits `stats.json` at repo root: season stat totals per team
+(skaters, goalies, coaches). Skater G, A and PTS come from `nzihl-season-data`'s
+`nzwihl.json` (per-player game logs), with the scraped values as a fallback. If
+a team's scrape comes back empty but the last snapshot had players, the old
+data is kept. It feeds the **Player Lower Thirds** phone
 control page over in `matchavez/hockey` (`hockey/lowerthirds/`), which fires
 stat+photo player graphics through the Activity Banner overlay. This repo
 doesn't consume it -- just publishes it.
@@ -39,6 +44,7 @@ src/nzwihl_rosters/
   stats_export.py  # stats.json writer (every registered team, every run)
   http.py          # shared requests session with browser-like headers
   layout.py        # the single-page PDF builder
+  assets/          # Inter fonts and team logos for the PDFs
   cli.py           # CLI: schedule → filter window → group → render
 .github/workflows/build-rosters.yml   # daily cron (17:30 UTC, paused off-season), publishes release + boxscores.json
 boxscores.json     # committed gameid manifest

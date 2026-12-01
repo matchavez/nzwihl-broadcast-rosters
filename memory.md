@@ -24,7 +24,7 @@ are now ported here (see the git log for the commit):
   repo-root committed snapshot, because CI starts each run with an empty `output/`.
 See the NZIHL sibling's memory.md for the full writeup.
 
-Also not ported: the NZIHL sibling's 2026-08-22 retry-on-empty schedule fetch
+Not ported: the NZIHL sibling's 2026-08-22 retry-on-empty schedule fetch
 (`schedule.py`). Its own docstring says it does not get past the esportsdesk
 WAF block, so it matters less.
 
@@ -116,4 +116,4 @@ workflow_dispatch -- player_id populated for all 4 teams.
 - **matchavez/nzihl-season-data** — separate, covers *completed* box scores across both leagues; this repo only cares about upcoming games.
 
 ## Sync note
-Keep this file (and a README.md, if one gets added) in sync with every meaningful change. If they drift, flag it to Mat and get approval before publishing the sync rather than doing it silently.
+Keep this file and README.md in sync with every meaningful change. If they drift, flag it to Mat and get approval before publishing the sync rather than doing it silently.

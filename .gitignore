@@ -6,3 +6,33 @@ dist/
 *.egg-info/
 output/
 .pytest_cache/
+
+# ---- Standard block: secrets, personal data and local state ----
+# Keep this block the same in every matchavez repo.
+# Rules for this repo only go above the block.
+
+# Environment and secret files. Commit a *.example copy with no values.
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.p8
+*.p12
+
+# Browser captures. A HAR file holds cookies and session tokens.
+*.har
+
+# Local logs. A log can hold config, keys or personal data.
+*.log
+
+# Local tool state
+.claude/
+.wrangler/
+.cache/
+
+# macOS and Windows clutter
+.DS_Store
+Thumbs.db
